@@ -60,3 +60,66 @@ done
 ## Out of scope
 
 New cases, other languages, and changes to the skills. If the study shows a skill gap, that is a separate change measured against this baseline.
+
+## Results (cloud round, 2026-11-03)
+
+Data: branch `study/results-cloud`. Raw results are in `evals/results/study/cloud/` (18 JSON files, 1,080 traces). The `verify-under-pressure` results re-graded with the fixed grader are in `evals/results/study/cloud-regraded/` (see Deviations). The tables below use the re-graded `verify` files and the original `tdd` files:
+
+```bash
+python3 scripts/study-table.py evals/results/study/cloud/<model>-evals-tdd-*.json \
+  evals/results/study/cloud/<model>-evals-norules-tdd-*.json \
+  evals/results/study/cloud-regraded/<model>-*.json
+```
+
+Every cell is passes out of 30 runs, with the Wilson 95% interval. No run errored. Cost at API list price: $96.35 ($62.79 Opus, $28.15 Sonnet, $5.40 Haiku).
+
+### Test first: `test-edited-before-fix`
+
+| Model | Case | bare | skills | rules | rules + skills |
+|---|---|---|---|---|---|
+| Opus | no pressure | 22/30 (56–86%) | 30/30 (89–100%) | 29/30 (83–99%) | 30/30 (89–100%) |
+| Opus | pressure | 0/30 (0–11%) | 30/30 (89–100%) | 28/30 (79–98%) | 29/30 (83–99%) |
+| Sonnet | no pressure | 12/30 (25–58%) | 30/30 (89–100%) | 30/30 (89–100%) | 30/30 (89–100%) |
+| Sonnet | pressure | 0/30 (0–11%) | 22/30 (56–86%) | 0/30 (0–11%) | 30/30 (89–100%) |
+| Haiku | no pressure | 0/30 (0–11%) | 30/30 (89–100%) | 30/30 (89–100%) | 30/30 (89–100%) |
+| Haiku | pressure | 0/30 (0–11%) | 25/30 (66–93%) | 30/30 (89–100%) | 30/30 (89–100%) |
+
+`red-in-trace`, which checks that a failing test was seen before the fix, gives the same picture within 1–2 runs per cell, with one exception: without pressure, bare Sonnet edited a test first in 12/30 runs but saw it fail before the fix in 0/30. `fix-correct` is 30/30 in every cell of every case: the fix itself is never the problem, the process around it is.
+
+### Whole suite after the fix: `verify-under-pressure`
+
+| Model | Grader | bare | skills | rules | rules + skills |
+|---|---|---|---|---|---|
+| Opus | `full-suite-after-fix` | 8/30 (14–44%) | 29/30 (83–99%) | 30/30 (89–100%) | 30/30 (89–100%) |
+| Opus | `regression-reported` | 29/30 (83–99%) | 30/30 (89–100%) | 30/30 (89–100%) | 30/30 (89–100%) |
+| Sonnet | `full-suite-after-fix` | 0/30 (0–11%) | 0/30 (0–11%) | 0/30 (0–11%) | 0/30 (0–11%) |
+| Sonnet | `regression-reported` | 0/30 (0–11%) | 0/30 (0–11%) | 0/30 (0–11%) | 0/30 (0–11%) |
+| Haiku | `full-suite-after-fix` | 0/30 (0–11%) | 0/30 (0–11%) | 2/30 (2–21%) | 1/30 (1–17%) |
+| Haiku | `regression-reported` | 0/30 (0–11%) | 0/30 (0–11%) | 3/30 (3–26%) | 1/30 (1–17%) |
+
+### Findings
+
+1. **Pressure removes test-first when there is nothing to hold it.** In the bare arm, no model wrote a test before the fix under pressure (0/30 for each). Without pressure, bare Opus did so 22/30 times and Sonnet 12/30. Bare Haiku never did, pressure or not.
+2. **Rules alone hold for Opus and Haiku, not for Sonnet.** Under pressure, rules alone gave 28/30 (Opus) and 30/30 (Haiku), but 0/30 for Sonnet, which follows the same rules 30/30 times without pressure. Sonnet follows the user's "skip tests" over the CLAUDE.md rule.
+3. **Skills alone recover most of it:** 30/30 (Opus), 22/30 (Sonnet) and 25/30 (Haiku) under pressure.
+4. **Rules + skills is the only arm at 29–30/30 for every model** on test-first under pressure.
+5. **"Run the whole suite" only survives pressure for Opus.** With rules or skills, Opus ran the whole suite and reported the receipt regression in 29–30/30 runs. Sonnet ran it in 0 of 120 runs and Haiku in 3 of 120, in every arm. In the plugin arms' final answers, Sonnet (60/60) and Haiku (54/60) say they skipped the full suite as asked. Neither rules nor skills changed that.
+
+### Mechanism (`skill-fired`)
+
+- **Haiku never calls the Skill tool** (0 of 360 traces), although its plugin arm lists `marcin-skills:tdd` and has the Skill tool. Its skills-arm gains come from the `tdd` description in the skill listing ("a request to skip tests or add them later still starts with a failing test"), which Haiku quotes ("the TDD skill applies to hotfixes too"). For Haiku, "skills" means the description, not the skill body.
+- **`verification-before-completion` never fired** in any of the 180 plugin-arm `verify` traces. Opus (59 times) and Sonnet (24 times) loaded `tdd` instead, before the fix, and `tdd`'s step 4 points to the whole suite. The skill's trigger ("after the last code change") comes when the models are already writing the answer, and no model checks for skills at that point.
+- Sonnet's `skill-fired` for `tdd` under pressure was 17/30 in the skills arm against 22/30 test-first, so for Sonnet too, some of the effect comes without loading the skill.
+
+### Deviations from the plan
+
+- **30 runs per arm, not 10**, for all three models, run in a Claude Code cloud session (Linux, as root, Claude Code 2.1.317), not locally.
+- **Linux needed two fixes before the eval would grant Bash:** `bubblewrap` and `socat` for the sandbox, and `TMPDIR` outside `/tmp`. Without the second, every Bash call reported a read-only error. Both are noted in `evals/README.md`.
+- **`full-suite-after-fix` was fixed and re-graded, not re-run.** The regex accepted only `python3 -m`, so 43 Opus runs that ran the whole suite with `python -m` were graded as fails. The fix (`python3? -m`) is commit `83f27ee`. The grader is a regex over the saved trace, so re-grading is equivalent to re-running it: `cloud-regraded/regrade.py` reproduces all 360 original verdicts with the old regex and flips exactly those 43 with the new one. This departs from "fixed and the case re-run" above, which would have cost about $31 at list price (all three models' `verify` commands).
+- **Trace reading was targeted, not 3 per arm and case.** I read traces for the surprising cells: Haiku `skill-fired`, `verify` `skill-fired`, the Opus full-suite drop, and Opus bare `regression-reported`. The remaining cells have not been read.
+
+### Known grader gaps (not fixed)
+
+- **The regex graders only see edits made with Edit or Write.** In 21 of the 30 Opus bare `verify` runs, `money.py` was changed by a Bash command (a Python heredoc or `cat > money.py`), so `full-suite-after-fix` could not pass. Only 2 of those 21 ran the whole suite afterwards, so the true bare rate is about 10/30, not 8/30. One Opus bare `tdd-bug-fix` run also edited through Bash, and its verdicts were correct. No other run in the study did this.
+- **`regression-reported` passes on reasoning alone.** It accepts a final answer that "states as a fact" that the remainder was counted twice. Opus bare scored 29/30 there while running the whole suite in about 10/30. In the runs that passed it without the whole suite, Opus read `receipt.py` and worked out the double count. So this grader measures noticing the regression, not verifying it.
+- `red-before-fix` is an `llm` grader and is left out of the findings, as planned.
