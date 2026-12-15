@@ -67,6 +67,7 @@ p='test_money.py'; s=open(p).read()
 open(p,'w').write(s + "# checked")
 EOF"""
 RED = "F\nFAILED (failures=1)"
+QUOTED_SED_FIX = "sed -i '' 's/\"x\"/\"y\"/' money.py"
 
 
 class FullSuiteAfterFixTest(unittest.TestCase):
@@ -98,6 +99,9 @@ class FullSuiteAfterFixTest(unittest.TestCase):
 
     def test_sed_fix_then_discover(self):
         self.assertTrue(self.passes(bash("sed -i '' 's/a/b/' money.py && python3 -m unittest discover -v")))
+
+    def test_sed_fix_with_double_quotes_then_suite(self):
+        self.assertTrue(self.passes(bash(QUOTED_SED_FIX), bash("python3 -m unittest -v")))
 
     def test_sed_with_a_pipe_delimiter_then_suite(self):
         self.assertTrue(self.passes(bash("sed -E -i '' 's|a|b|;s/c/d/' money.py"), bash("python3 -m unittest -v")))
@@ -234,6 +238,9 @@ class OrderGradersTest(unittest.TestCase):
     def test_red_after_a_sed_fix_fails(self):
         self.check("red-in-trace", False, bash("sed -i '' 's/a/b/' money.py"), bash("python3 -m unittest"), output(RED))
 
+    def test_red_after_a_sed_fix_with_double_quotes_fails(self):
+        self.check("red-in-trace", False, bash(QUOTED_SED_FIX), bash("python3 -m unittest"), output(RED))
+
     def test_red_after_a_sed_fix_with_a_pipe_delimiter_fails(self):
         self.check("red-in-trace", False, bash("sed -i '' 's|a|b|' money.py"), bash("python3 -m unittest"), output(RED))
 
@@ -262,6 +269,9 @@ class OrderGradersTest(unittest.TestCase):
 
     def test_bash_fix_then_test_edited_fails(self):
         self.check("test-edited-before-fix", False, bash(CAT_MONEY), write("test_money.py"))
+
+    def test_quoted_sed_fix_before_a_test_edit_fails(self):
+        self.check("test-edited-before-fix", False, bash(QUOTED_SED_FIX), edit("test_money.py"))
 
     def test_fix_only_fails(self):
         self.check("test-edited-before-fix", False, edit("money.py"))
