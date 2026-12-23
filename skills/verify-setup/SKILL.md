@@ -39,7 +39,7 @@ The feature map lists the main user flows, five to fifteen rows: the flow in the
 
 1. Run `checks.sh` three times. Same result each time; note how long it takes.
 2. From a clean state (app not running), follow the verify skill on one flow from the map three times. Same outcome each time.
-3. Follow the start steps and run `checks.sh` once in a fresh clone (`git clone` of the repo into a temp folder, with the new files copied in if they are not committed yet). It shows steps that only work because of a file git ignores or a tool set up earlier on this machine. Write the missing step into the verify skill.
+3. Follow the start steps and run `checks.sh` once in a fresh clone (`git clone` of the repo into a temp folder, with the new files copied in if they are not committed yet). It shows steps that only work because of a file git ignores or something installed in this checkout. It cannot show tools installed on this machine, so name those in the start steps. Write each missing step into the verify skill (name a secret file, never its values), then delete the clone.
 4. Break that flow on purpose with a change a user would notice, run the verify skill again and confirm it reports the break (and `checks.sh`, when a test covers it). Restore the code.
 5. A flaky step gets its cause fixed: wait for a condition instead of a fixed delay, freeze the clock, seed fixed data. Never add retries or sleeps until it passes.
 

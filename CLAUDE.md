@@ -4,7 +4,7 @@ This repo is the public home of my Claude skills (`handoff`, `spec-first`, `desi
 
 ## How the repo is wired to Claude
 
-- Claude Code sessions on my Mac load their skills, agents and hooks from this repo: the links in `~/.claude/skills`, `~/.claude/agents` and `~/.claude/hooks` point at `~/Developer/claude-skills`. A change merged here is live there once `main` is pulled (`pr-done` does that). A new skill or hook also needs its link, and a hook its entry in `~/.claude/settings.json`. `ux-principles` has no link; it comes from a plugin.
+- Claude Code sessions on my Mac load their skills, agents and hooks from this repo: the links in `~/.claude/skills`, `~/.claude/agents` and `~/.claude/hooks` point at `~/Developer/claude-skills`. A change merged here is live there once `main` is pulled (`pr-done` does that). A new skill, subagent or hook also needs its link, and a hook its entry in `~/.claude/settings.json`. `ux-principles` has no link; it comes from a plugin.
 - Anyone else gets this repo as the `marcin-skills` plugin or by linking single skills from a clone (see `README.md`).
 - `handoff` and `ux-principles` are also uploaded to claude.ai (see below).
 - `~/.claude/skills/synced/` has not updated since 21.09 and has no effect on the app. Ignore it.

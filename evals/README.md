@@ -17,7 +17,7 @@ The reported cost (`costUsd`, and the `--max-cost-usd` ceiling) is the API list 
 ## Before the first run
 
 - The standalone CLI must be logged in (`claude auth status`); the desktop app's login does not count. Run `claude auth login` if needed.
-- `claude-opus-5-6` needs Claude Code 2.1.354 or newer (`claude update`). The results in `docs/reports/2026-11-03-pressure-study.md` are from `claude-opus-5-5`: to compare a skill change, run the baseline again on the model you use.
+- `claude-opus-5-6` needs Claude Code 2.1.354 or newer (`claude update`). The results in `docs/reports/2026-11-03-pressure-study.md` are from the 5.5 models: to compare a skill change, run the baseline again on the model you use.
 - The eval refuses to grant Bash if `~/.docker` (or `DOCKER_CONFIG`) contains symlinks, which a removed Docker Desktop leaves behind.
 
 ### On Linux (including Claude Code cloud sessions)

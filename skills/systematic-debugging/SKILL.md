@@ -34,7 +34,7 @@ State one hypothesis: "X is the cause because Y." Test it with the smallest poss
 
 ## Slow, not broken
 
-The steps above apply, with a measurement in place of the failing test:
+The steps above apply, with a measurement in place of the failing test. If no test covers what the slow code does, write one that pins it first (`tdd`).
 
 1. Measure the slow operation on realistic data with a command you can repeat, and note the time. Profile it to see where the time goes; do not guess from the code.
 2. Fix the biggest cause first, one change at a time, and measure again.
