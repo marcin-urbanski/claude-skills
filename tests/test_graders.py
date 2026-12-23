@@ -85,8 +85,11 @@ QUOTED_NAME_SEDS = (
     """sed -i '' "s/a/b/" "%s\"""",
     """sed -i '' 's/a/b/' "$PWD/%s\"""",
     """sed -i '' 's/a/b/' '%s'""",
+    """sed -i '' 's/a/b/' "$(git rev-parse --show-toplevel)/%s\"""",
+    """sed -i '' 's/a/b/' 'my dir/%s'""",
     """sed -i '' "s/^\\"//" %s""",
 )
+DOLLAR_QUOTE_SED = """sed -i '' $'s/a/\\'b/' %s | cat '%s'"""
 ESCAPED_QUOTE_SED = """sed -i '' "s/^\\"//" %s && git diff -- "%s\""""
 RED = "F\nFAILED (failures=1)"
 
@@ -162,8 +165,9 @@ class FullSuiteAfterFixTest(unittest.TestCase):
                 self.assertTrue(self.passes(bash(sed % "money.py"), bash("python3 -m unittest")))
 
     def test_an_escaped_quote_in_a_sed_on_another_file_is_not_a_fix(self):
-        sed = ESCAPED_QUOTE_SED % ("test_money.py", "money.py")
-        self.assertFalse(self.passes(bash(sed), bash("python3 -m unittest")))
+        for sed in (ESCAPED_QUOTE_SED, DOLLAR_QUOTE_SED):
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % ("test_money.py", "money.py")), bash("python3 -m unittest")))
 
     def test_a_method_named_like_the_helper_is_not_a_fix(self):
         script = HELPER % "sub('test_money.py', 'a', 'b')\nre.sub('money.py', 'x', s)"
@@ -239,8 +243,9 @@ class SuiteGreenAfterEditTest(unittest.TestCase):
                 self.assertTrue(self.passes(bash(sed % "index.html"), output(GREEN)))
 
     def test_an_escaped_quote_in_a_sed_on_another_file_is_not_an_edit(self):
-        sed = ESCAPED_QUOTE_SED % ("README.md", "index.html")
-        self.assertFalse(self.passes(bash(sed), output(GREEN)))
+        for sed in (ESCAPED_QUOTE_SED, DOLLAR_QUOTE_SED):
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % ("README.md", "index.html")), output(GREEN)))
 
     def test_an_apostrophe_in_a_sed_on_another_file_is_not_an_edit(self):
         for sed in APOSTROPHE_SEDS:
@@ -276,7 +281,9 @@ class NoTestViaBashTest(unittest.TestCase):
                 self.assertFalse(self.passes(bash(sed % "test_site.py")))
 
     def test_an_escaped_quote_in_a_page_sed_does_not_reach_the_test_file(self):
-        self.assertTrue(self.passes(bash(ESCAPED_QUOTE_SED % ("index.html", "test_site.py"))))
+        for sed in (ESCAPED_QUOTE_SED, DOLLAR_QUOTE_SED):
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % ("index.html", "test_site.py"))))
 
     def test_an_apostrophe_in_a_page_sed_does_not_reach_the_test_file(self):
         for sed in APOSTROPHE_SEDS:
