@@ -16,9 +16,11 @@ Adapted from obra/superpowers `verification-before-completion` (MIT).
 3. Read the output: exit code, number of failures, warnings.
 4. Report the actual state with the evidence ("312 passed, 0 failed", "build exit 0"). If something failed or was skipped, say so plainly.
 
+A full run stays valid until a file changes; do not repeat it just to be sure. Add no benchmarks, input sweeps or old-against-new comparisons nobody asked for, except where a mistake is costly or hard to see: a migration, data deletion, a bug that is hard to reproduce.
+
 | Claim | Needs | Not enough |
 |---|---|---|
-| Tests pass | test run just now with 0 failures | an earlier run, "should pass" |
+| Tests pass | a test run since the last change with 0 failures | a run from before that change, "should pass" |
 | Bug fixed | the reproduction test now passes, and failed before | "code changed" |
 | Lint / types clean | linter and static analysis output | the tests passing |
 | Build works | build command exit 0 | lint passing |

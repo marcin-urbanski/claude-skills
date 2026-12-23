@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Find the root cause before fixing. Use when a bug, failing test, build failure or unexpected behaviour is not obvious at first glance, or when a first fix did not work.
+description: Find the root cause before fixing. Use when a bug, failing test, build failure or unexpected behaviour is not obvious at first glance, when something is too slow, or when a first fix did not work.
 ---
 
 # Systematic debugging
@@ -31,6 +31,15 @@ State one hypothesis: "X is the cause because Y." Test it with the smallest poss
 2. Make one fix, at the root cause. No "while I'm here" changes.
 3. Run the test and the suite (`verification-before-completion`).
 4. Consider validation at other layers so the same bad data cannot get in elsewhere: `defense-in-depth.md`. For flaky timing issues: `condition-based-waiting.md`.
+
+## Slow, not broken
+
+The steps above apply, with a measurement in place of the failing test:
+
+1. Measure the slow operation on realistic data with a command you can repeat, and note the time. Profile it to see where the time goes; do not guess from the code.
+2. Fix the biggest cause first, one change at a time, and measure again.
+3. Keep a change only if it is clearly faster and the tests still pass. Otherwise revert it.
+4. Report the time before and after, and the command that measured it.
 
 ## When fixes keep failing
 

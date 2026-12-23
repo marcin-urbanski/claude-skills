@@ -6,7 +6,7 @@ Cases for `claude plugin eval`. Each case runs in a clean, isolated Claude Code,
 
 ```bash
 claude plugin eval . -j 4 --scaffold --trust-plugin --no-publish \
-  --model claude-opus-5-5 --judge-model haiku --max-cost-usd 10 \
+  --model claude-opus-5-6 --judge-model haiku --max-cost-usd 10 \
   --allow-tools Write Edit Bash
 ```
 
@@ -17,7 +17,7 @@ The reported cost (`costUsd`, and the `--max-cost-usd` ceiling) is the API list 
 ## Before the first run
 
 - The standalone CLI must be logged in (`claude auth status`); the desktop app's login does not count. Run `claude auth login` if needed.
-- `claude-opus-5-5` needs Claude Code 2.1.280 or newer (`claude update`).
+- `claude-opus-5-6` needs Claude Code 2.1.354 or newer (`claude update`). The results in `docs/reports/2026-11-03-pressure-study.md` are from `claude-opus-5-5`: to compare a skill change, run the baseline again on the model you use.
 - The eval refuses to grant Bash if `~/.docker` (or `DOCKER_CONFIG`) contains symlinks, which a removed Docker Desktop leaves behind.
 
 ### On Linux (including Claude Code cloud sessions)

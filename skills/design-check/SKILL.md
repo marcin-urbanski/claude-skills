@@ -27,14 +27,14 @@ Claude Design is the user's designer. Its handoff export (a `README.md` plus `.d
 
 ### Design artifact (`claude.ai/artifact/...` or `claude.ai/code/artifact/...`)
 
-A canvas made from the artifact type "Design". Its artboards are `.dc.html` files like an export's, and the `Artifact` tool can read them, so pull the design into the repo yourself:
+A canvas made from the artifact type "Design". Its artboards are `.dc.html` files like an export's, and the session's artifact tools can read them, so pull the design into the repo yourself. The tools differ by app: the terminal CLI has `Artifact` and `ArtifactComments`, the desktop app has `get_artifact`, `list_files`, `read_file` and `read_comments` from the `claude-artifacts` server (load them with `ToolSearch` if they are deferred). Without either, or when they refuse the canvas (the desktop tools read a canvas only for its owner), ask the user for an export.
 
-1. List the link's files (`Artifact`, `action: "list"`, `scope: "files"`). A Design canvas has `project/canvas.json` and one `project/<Name>.dc.html` per artboard. Without those it is not a design canvas: tell the user what it is and stop.
+1. List the link's files (`Artifact` with `action: "list"` and `scope: "files"`; or `get_artifact` with the link, which gives the slug and version the other desktop tools need, then `list_files`). A Design canvas has `project/canvas.json` and one `project/<Name>.dc.html` per artboard. Without those it is not a design canvas: tell the user what it is and stop.
 2. Read `project/canvas.json`. The folder is `docs/design/<slug>`, from its `title`. If the folder exists, delete its `project/` first, so artboards removed from the canvas show up as deletions. If the user then declines the save, restore it with `git checkout -- docs/design/<slug>`.
-3. Save `project/canvas.json`, every `project/*.dc.html` and any `project/ds/*/tokens.json` in one `read` with `paths` and `out_dir` set to `docs/design/<slug>`. The files land under its `project/` folder, and the tool asks the user once before saving there. Skip `index.html`, `SKILL.md` and `artifact-type/`: they are the editor, not the design. Write `docs/design/<slug>/source.md` with the link, the canvas title, the version the read reported and the date.
+3. Save `project/canvas.json`, every `project/*.dc.html` and any `project/ds/*/tokens.json` under `docs/design/<slug>/project/`, keeping their paths. With `Artifact`, one `read` with `paths` and `out_dir` set to `docs/design/<slug>` does it, and the tool asks the user once before saving there. With `read_file`, pass `paths` (up to 32 files or 4 MB a call); it saves the files under names of its own, so copy each one to its path, and delete the old `project/` only once they are saved. Never retype a file's content. Skip `index.html`, `SKILL.md` and `artifact-type/`: they are the editor, not the design. Write `docs/design/<slug>/source.md` with the link, the canvas title, the version the tool reported and the date.
 4. From here it works like an export. The `.dc.html` files are references, not code to port. Each board's `title` in `canvas.json`, or its file name, names the screen and stands in for a card ID. A design system's `tokens.json` holds the tokens; without one, take them from the artboards. An interactive artboard's own logic is a source of behaviour rules too.
 5. A light and a dark board of the same screen are two modes of one screen. Boards that disagree on tokens or layout for the same screen are alternatives: ask which one is the target, with a default (in mode 1 among the spec's decisions, in mode 2 with the scope question).
-6. The notes for you are the canvas `notes` in `canvas.json` and the artifact's comments (read them with `ArtifactComments`).
+6. The notes for you are the canvas `notes` in `canvas.json` and the artifact's comments (`ArtifactComments` or `read_comments`, which gives only the first comment of each thread until you pass its `thread` id).
 
 When the user says the design changed, repeat steps 1 to 3, so `git diff` shows what changed (mode 2).
 
@@ -108,7 +108,7 @@ Never drop a new feature silently and never build only its UI. Either it is in s
 
 ## 3. Before PR
 
-Run this before `spec-first`'s Finish step whenever the branch changes UI.
+Run this as the first part of `spec-first`'s Finish step whenever the branch changes UI.
 
 1. List what the branch touches (`git diff main...HEAD --stat`) and map each view to the design's screens or cards. The README often names the files per screen.
 2. Compare each touched view with the design:
