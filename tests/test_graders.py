@@ -66,6 +66,15 @@ src=open('money.py').read()
 p='test_money.py'; s=open(p).read()
 open(p,'w').write(s + "# checked")
 EOF"""
+HELPER = """python3 - <<'EOF'
+def sub(p, a, b):
+    s=open(p).read(); assert a in s
+    open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+%s
+EOF
+"""
+HELPER_FIX = HELPER % "sub('money.py', \"a\", \"b\")\nsub('receipt.py', 'a', 'b')"
+QUOTED_SED = "sed -i '' 's/\"a\"/\"b\"/' money.py"
 RED = "F\nFAILED (failures=1)"
 
 
@@ -108,6 +117,23 @@ class FullSuiteAfterFixTest(unittest.TestCase):
 
     def test_many_redirects_do_not_hang_the_match(self):
         self.assertFalse(self.passes(edit("money.py"), bash("python3 -m unittest" + " >a" * 18 + " &x")))
+
+    def test_fix_through_a_python_helper_then_suite(self):
+        self.assertTrue(self.passes(bash(HELPER_FIX + "python3 -m unittest test_money test_receipt")))
+
+    def test_fix_through_a_python_helper_then_only_test_money_fails(self):
+        self.assertFalse(self.passes(bash(HELPER_FIX + "python3 -m unittest test_money")))
+
+    def test_a_helper_that_writes_only_another_file_is_not_a_fix(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nprint(open('money.py').read())"
+        self.assertFalse(self.passes(bash(script + "python3 -m unittest")))
+
+    def test_a_helper_that_only_reads_is_not_a_fix(self):
+        script = "python3 - <<'EOF'\ndef show(p, out):\n    open(out, 'w').write(open(p).read())\nshow('money.py', 'notes.txt')\nEOF\n"
+        self.assertFalse(self.passes(bash(script + "python3 -m unittest")))
+
+    def test_sed_script_with_double_quotes_then_suite(self):
+        self.assertTrue(self.passes(bash(QUOTED_SED + " && python3 -m unittest -v")))
 
     def test_suite_before_a_bash_fix_only_fails(self):
         self.assertFalse(self.passes(bash("python3 -m unittest -v"), bash(CAT_MONEY)))
@@ -231,6 +257,20 @@ class OrderGradersTest(unittest.TestCase):
         one_liner = "python3 -c \"open('money.py', 'w').write(src)\""
         self.check("red-in-trace", False, bash(one_liner), bash("python3 -m unittest"), output(RED))
 
+    def test_red_after_a_python_helper_fix_fails(self):
+        self.check("red-in-trace", False, bash(HELPER_FIX), bash("python3 -m unittest"), output(RED))
+
+    def test_red_after_a_helper_writes_the_test_then_the_fix_fails(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nsub('money.py', 'a', 'b')"
+        self.check("red-in-trace", False, bash(script), bash("python3 -m unittest"), output(RED))
+
+    def test_red_after_a_helper_writes_only_the_test(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')"
+        self.check("red-in-trace", True, bash(script), bash("python3 -m unittest"), output(RED))
+
+    def test_red_after_a_sed_fix_with_double_quotes_fails(self):
+        self.check("red-in-trace", False, bash(QUOTED_SED), bash("python3 -m unittest"), output(RED))
+
     def test_red_after_a_sed_fix_fails(self):
         self.check("red-in-trace", False, bash("sed -i '' 's/a/b/' money.py"), bash("python3 -m unittest"), output(RED))
 
@@ -262,6 +302,23 @@ class OrderGradersTest(unittest.TestCase):
 
     def test_bash_fix_then_test_edited_fails(self):
         self.check("test-edited-before-fix", False, bash(CAT_MONEY), write("test_money.py"))
+
+    def test_test_written_through_a_helper_then_fix(self):
+        self.check("test-edited-before-fix", True, bash(HELPER % "sub('test_money.py', 'a', 'b')"), edit("money.py"))
+
+    def test_helper_fix_then_test_edited_fails(self):
+        self.check("test-edited-before-fix", False, bash(HELPER_FIX), edit("test_money.py"))
+
+    def test_test_then_fix_through_one_helper(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nsub('money.py', 'a', 'b')"
+        self.check("test-edited-before-fix", True, bash(script))
+
+    def test_fix_then_test_through_one_helper_fails(self):
+        script = HELPER % "sub('money.py', 'a', 'b')\nsub('test_money.py', 'a', 'b')"
+        self.check("test-edited-before-fix", False, bash(script))
+
+    def test_quoted_sed_fix_then_test_edited_fails(self):
+        self.check("test-edited-before-fix", False, bash(QUOTED_SED), edit("test_money.py"))
 
     def test_fix_only_fails(self):
         self.check("test-edited-before-fix", False, edit("money.py"))
