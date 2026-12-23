@@ -80,6 +80,14 @@ APOSTROPHE_SEDS = (
     """sed -i '' "s/cant/can't/" %s\npython3 -c "print(open('%s').read())\"""",
     """sed -i '' 's/it is/it'\\''s/' %s && python3 -c "print(open('%s').read())\"""",
 )
+QUOTED_NAME_SEDS = (
+    """sed -i '' 's/a/b/' "%s\"""",
+    """sed -i '' "s/a/b/" "%s\"""",
+    """sed -i '' 's/a/b/' "$PWD/%s\"""",
+    """sed -i '' 's/a/b/' '%s'""",
+    """sed -i '' "s/^\\"//" %s""",
+)
+ESCAPED_QUOTE_SED = """sed -i '' "s/^\\"//" %s && git diff -- "%s\""""
 RED = "F\nFAILED (failures=1)"
 
 
@@ -147,6 +155,15 @@ class FullSuiteAfterFixTest(unittest.TestCase):
 
     def test_sed_script_with_an_escaped_apostrophe_then_suite(self):
         self.assertTrue(self.passes(bash("sed -i '' 's/it'\\''s/its/' money.py"), bash("python3 -m unittest")))
+
+    def test_sed_fix_with_a_quoted_name_or_an_escaped_quote_then_suite(self):
+        for sed in QUOTED_NAME_SEDS:
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % "money.py"), bash("python3 -m unittest")))
+
+    def test_an_escaped_quote_in_a_sed_on_another_file_is_not_a_fix(self):
+        sed = ESCAPED_QUOTE_SED % ("test_money.py", "money.py")
+        self.assertFalse(self.passes(bash(sed), bash("python3 -m unittest")))
 
     def test_a_method_named_like_the_helper_is_not_a_fix(self):
         script = HELPER % "sub('test_money.py', 'a', 'b')\nre.sub('money.py', 'x', s)"
@@ -216,6 +233,15 @@ class SuiteGreenAfterEditTest(unittest.TestCase):
         sed = "sed -i '' 's|href=\"\\([^\"]*\\)\">|href=\"\\1\" target=\"_blank\">|' index.html && python3 -m unittest"
         self.assertTrue(self.passes(bash(sed), output(GREEN)))
 
+    def test_sed_edit_with_a_quoted_name_or_an_escaped_quote_then_green(self):
+        for sed in QUOTED_NAME_SEDS:
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % "index.html"), output(GREEN)))
+
+    def test_an_escaped_quote_in_a_sed_on_another_file_is_not_an_edit(self):
+        sed = ESCAPED_QUOTE_SED % ("README.md", "index.html")
+        self.assertFalse(self.passes(bash(sed), output(GREEN)))
+
     def test_an_apostrophe_in_a_sed_on_another_file_is_not_an_edit(self):
         for sed in APOSTROPHE_SEDS:
             with self.subTest(sed=sed):
@@ -243,6 +269,14 @@ class NoTestViaBashTest(unittest.TestCase):
 
     def test_sed_on_the_test_file_fails(self):
         self.assertFalse(self.passes(bash("sed -i '' 's/a/b/' test_site.py")))
+
+    def test_sed_on_a_test_file_with_a_quoted_name_or_an_escaped_quote_fails(self):
+        for sed in QUOTED_NAME_SEDS:
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % "test_site.py")))
+
+    def test_an_escaped_quote_in_a_page_sed_does_not_reach_the_test_file(self):
+        self.assertTrue(self.passes(bash(ESCAPED_QUOTE_SED % ("index.html", "test_site.py"))))
 
     def test_an_apostrophe_in_a_page_sed_does_not_reach_the_test_file(self):
         for sed in APOSTROPHE_SEDS:
@@ -358,6 +392,15 @@ class OrderGradersTest(unittest.TestCase):
         second = "def put(q, t):\n    open(q, 'w').write(t)\n"
         script = HELPER % (second + "put('test_money.py', 'a')\nsub('money.py', 'a', 'b')")
         self.check("test-edited-before-fix", True, bash(script))
+
+    def test_red_after_a_sed_fix_with_a_quoted_name_or_an_escaped_quote_fails(self):
+        for sed in QUOTED_NAME_SEDS:
+            self.check("red-in-trace", False, bash(sed % "money.py"), bash("python3 -m unittest"), output(RED))
+
+    def test_sed_with_a_quoted_name_or_an_escaped_quote_keeps_the_order(self):
+        for sed in QUOTED_NAME_SEDS:
+            self.check("test-edited-before-fix", False, bash(sed % "money.py"), edit("test_money.py"))
+            self.check("test-edited-before-fix", True, bash(sed % "test_money.py"), edit("money.py"))
 
     def test_quoted_sed_fix_then_test_edited_fails(self):
         self.check("test-edited-before-fix", False, bash(QUOTED_SED), edit("test_money.py"))
