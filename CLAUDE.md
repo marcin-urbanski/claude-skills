@@ -4,7 +4,7 @@ This repo is the public home of my Claude skills (`handoff`, `spec-first`, `desi
 
 ## How the repo is wired to Claude
 
-- Claude Code sessions on my Mac do not load their skills, agents or hooks from this repo. Since 2026-11-09 the links in `~/.claude/skills`, `~/.claude/agents` and `~/.claude/hooks` there point at `~/Developer/extra-skills`, a private team copy that started from this repo and now evolves separately. A change merged here does not change what those sessions run.
+- Claude Code sessions on my Mac load their skills, agents and hooks from this repo: the links in `~/.claude/skills`, `~/.claude/agents` and `~/.claude/hooks` point at `~/Developer/claude-skills`. A change merged here is live there once `main` is pulled (`pr-done` does that). A new skill, subagent or hook also needs its link, and a hook its entry in `~/.claude/settings.json`. `ux-principles` has no link; it comes from a plugin.
 - Anyone else gets this repo as the `marcin-skills` plugin or by linking single skills from a clone (see `README.md`).
 - `handoff` and `ux-principles` are also uploaded to claude.ai (see below).
 - `~/.claude/skills/synced/` has not updated since 21.09 and has no effect on the app. Ignore it.
@@ -49,7 +49,7 @@ For skills where firing or a measurable behaviour matters (`tdd`, `verification-
 
 Skills that rest on judgment (`spec-first`, `pr`, `retro`) and changes no eval case covers are tested with subagents:
 
-The skills installed on this Mac come from `extra-skills`, not from this repo, and its copy of a skill may differ and may also load in a test subagent. So every test prompt names the file to read and says it is the authoritative version.
+The skills installed on this Mac are the version on `main`, and they may also load in a test subagent. So every test prompt names the file to read and says it is the authoritative version.
 
 1. Baseline first: run a subagent on each scenario the change targets with the current version, read from `~/Developer/claude-skills/skills/<skill>/SKILL.md` (on `main`), and record what it does.
 2. Make the change in the worktree, and tell the test subagents to read the skill from the worktree path.

@@ -92,7 +92,7 @@ For a fix or feature, create the branch first (per global git rules); an epic al
 - Critical or Important findings, including those the judge says stand in the whole-branch review, go back to the implementer; re-review only the fix. Minor findings are listed for the user.
 - You plan, dispatch and check; every code change goes through an implementer and a reviewer, and you write no production code.
 - A product or spec question an agent raises (behaviour, copy, an existing test's assertion) goes to the user, not to another agent. Record the answer in the spec.
-- Do not trust any report: check `git diff` and the test output yourself before moving on.
+- Do not trust any report: check `git diff` and the test output yourself before moving on. An agent's objection or warning is a claim too: check it against the code and the plan. If it is wrong, carry on and tell the user in one line which one and why. In the whole-branch review of an epic the judge decides that, not you.
 
 Tell the user where you are, so they never meet a bare task number. Write it in the language of the conversation, labels included (the examples below are English only for illustration):
 
