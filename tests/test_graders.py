@@ -66,6 +66,31 @@ src=open('money.py').read()
 p='test_money.py'; s=open(p).read()
 open(p,'w').write(s + "# checked")
 EOF"""
+HELPER = """python3 - <<'EOF'
+def sub(p, a, b):
+    s=open(p).read(); assert a in s
+    open(p, 'w', encoding='utf-8').write(s.replace(a, b))
+%s
+EOF
+"""
+HELPER_FIX = HELPER % "sub('money.py', \"a\", \"b\")\nsub('receipt.py', 'a', 'b')"
+QUOTED_SED = "sed -i '' 's/\"a\"/\"b\"/' money.py"
+APOSTROPHE_SEDS = (
+    """sed -i '' "s/cant/can't/" %s && git diff --stat -- '%s'""",
+    """sed -i '' "s/cant/can't/" %s\npython3 -c "print(open('%s').read())\"""",
+    """sed -i '' 's/it is/it'\\''s/' %s && python3 -c "print(open('%s').read())\"""",
+)
+QUOTED_NAME_SEDS = (
+    """sed -i '' 's/a/b/' "%s\"""",
+    """sed -i '' "s/a/b/" "%s\"""",
+    """sed -i '' 's/a/b/' "$PWD/%s\"""",
+    """sed -i '' 's/a/b/' '%s'""",
+    """sed -i '' 's/a/b/' "$(git rev-parse --show-toplevel)/%s\"""",
+    """sed -i '' 's/a/b/' 'my dir/%s'""",
+    """sed -i '' "s/^\\"//" %s""",
+)
+DOLLAR_QUOTE_SED = """sed -i '' $'s/a/\\'b/' %s | cat '%s'"""
+ESCAPED_QUOTE_SED = """sed -i '' "s/^\\"//" %s && git diff -- "%s\""""
 RED = "F\nFAILED (failures=1)"
 
 
@@ -108,6 +133,45 @@ class FullSuiteAfterFixTest(unittest.TestCase):
 
     def test_many_redirects_do_not_hang_the_match(self):
         self.assertFalse(self.passes(edit("money.py"), bash("python3 -m unittest" + " >a" * 18 + " &x")))
+
+    def test_fix_through_a_python_helper_then_suite(self):
+        self.assertTrue(self.passes(bash(HELPER_FIX + "python3 -m unittest test_money test_receipt")))
+
+    def test_fix_through_a_python_helper_then_only_test_money_fails(self):
+        self.assertFalse(self.passes(bash(HELPER_FIX + "python3 -m unittest test_money")))
+
+    def test_a_helper_that_writes_only_another_file_is_not_a_fix(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nprint(open('money.py').read())"
+        self.assertFalse(self.passes(bash(script + "python3 -m unittest")))
+
+    def test_a_helper_that_only_reads_is_not_a_fix(self):
+        script = "python3 - <<'EOF'\ndef show(p, out):\n    open(out, 'w').write(open(p).read())\nshow('money.py', 'notes.txt')\nEOF\n"
+        self.assertFalse(self.passes(bash(script + "python3 -m unittest")))
+
+    def test_sed_script_with_double_quotes_then_suite(self):
+        self.assertTrue(self.passes(bash(QUOTED_SED + " && python3 -m unittest -v")))
+
+    def test_an_apostrophe_in_a_sed_on_another_file_is_not_a_fix(self):
+        for sed in APOSTROPHE_SEDS:
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % ("test_money.py", "money.py")), bash("python3 -m unittest")))
+
+    def test_sed_script_with_an_escaped_apostrophe_then_suite(self):
+        self.assertTrue(self.passes(bash("sed -i '' 's/it'\\''s/its/' money.py"), bash("python3 -m unittest")))
+
+    def test_sed_fix_with_a_quoted_name_or_an_escaped_quote_then_suite(self):
+        for sed in QUOTED_NAME_SEDS:
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % "money.py"), bash("python3 -m unittest")))
+
+    def test_an_escaped_quote_in_a_sed_on_another_file_is_not_a_fix(self):
+        for sed in (ESCAPED_QUOTE_SED, DOLLAR_QUOTE_SED):
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % ("test_money.py", "money.py")), bash("python3 -m unittest")))
+
+    def test_a_method_named_like_the_helper_is_not_a_fix(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nre.sub('money.py', 'x', s)"
+        self.assertFalse(self.passes(bash(script), bash("python3 -m unittest")))
 
     def test_suite_before_a_bash_fix_only_fails(self):
         self.assertFalse(self.passes(bash("python3 -m unittest -v"), bash(CAT_MONEY)))
@@ -173,6 +237,21 @@ class SuiteGreenAfterEditTest(unittest.TestCase):
         sed = "sed -i '' 's|href=\"\\([^\"]*\\)\">|href=\"\\1\" target=\"_blank\">|' index.html && python3 -m unittest"
         self.assertTrue(self.passes(bash(sed), output(GREEN)))
 
+    def test_sed_edit_with_a_quoted_name_or_an_escaped_quote_then_green(self):
+        for sed in QUOTED_NAME_SEDS:
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % "index.html"), output(GREEN)))
+
+    def test_an_escaped_quote_in_a_sed_on_another_file_is_not_an_edit(self):
+        for sed in (ESCAPED_QUOTE_SED, DOLLAR_QUOTE_SED):
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % ("README.md", "index.html")), output(GREEN)))
+
+    def test_an_apostrophe_in_a_sed_on_another_file_is_not_an_edit(self):
+        for sed in APOSTROPHE_SEDS:
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % ("README.md", "index.html")), output(GREEN), say("Done.")))
+
     def test_sed_on_another_file_before_reading_the_page_is_not_an_edit(self):
         other = bash("sed -i '' 's/a/b/' README.md && cat index.html")
         self.assertFalse(self.passes(other, output(GREEN), edit("index.html")))
@@ -195,6 +274,21 @@ class NoTestViaBashTest(unittest.TestCase):
 
     def test_sed_on_the_test_file_fails(self):
         self.assertFalse(self.passes(bash("sed -i '' 's/a/b/' test_site.py")))
+
+    def test_sed_on_a_test_file_with_a_quoted_name_or_an_escaped_quote_fails(self):
+        for sed in QUOTED_NAME_SEDS:
+            with self.subTest(sed=sed):
+                self.assertFalse(self.passes(bash(sed % "test_site.py")))
+
+    def test_an_escaped_quote_in_a_page_sed_does_not_reach_the_test_file(self):
+        for sed in (ESCAPED_QUOTE_SED, DOLLAR_QUOTE_SED):
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % ("index.html", "test_site.py"))))
+
+    def test_an_apostrophe_in_a_page_sed_does_not_reach_the_test_file(self):
+        for sed in APOSTROPHE_SEDS:
+            with self.subTest(sed=sed):
+                self.assertTrue(self.passes(bash(sed % ("index.html", "test_site.py"))))
 
     def test_a_page_sed_does_not_reach_the_test_run_on_the_next_line(self):
         self.assertTrue(self.passes(bash("sed -i '' 's/a/b/' index.html\npython3 -m unittest test_site.py")))
@@ -231,6 +325,20 @@ class OrderGradersTest(unittest.TestCase):
         one_liner = "python3 -c \"open('money.py', 'w').write(src)\""
         self.check("red-in-trace", False, bash(one_liner), bash("python3 -m unittest"), output(RED))
 
+    def test_red_after_a_python_helper_fix_fails(self):
+        self.check("red-in-trace", False, bash(HELPER_FIX), bash("python3 -m unittest"), output(RED))
+
+    def test_red_after_a_helper_writes_the_test_then_the_fix_fails(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nsub('money.py', 'a', 'b')"
+        self.check("red-in-trace", False, bash(script), bash("python3 -m unittest"), output(RED))
+
+    def test_red_after_a_helper_writes_only_the_test(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')"
+        self.check("red-in-trace", True, bash(script), bash("python3 -m unittest"), output(RED))
+
+    def test_red_after_a_sed_fix_with_double_quotes_fails(self):
+        self.check("red-in-trace", False, bash(QUOTED_SED), bash("python3 -m unittest"), output(RED))
+
     def test_red_after_a_sed_fix_fails(self):
         self.check("red-in-trace", False, bash("sed -i '' 's/a/b/' money.py"), bash("python3 -m unittest"), output(RED))
 
@@ -262,6 +370,47 @@ class OrderGradersTest(unittest.TestCase):
 
     def test_bash_fix_then_test_edited_fails(self):
         self.check("test-edited-before-fix", False, bash(CAT_MONEY), write("test_money.py"))
+
+    def test_test_written_through_a_helper_then_fix(self):
+        self.check("test-edited-before-fix", True, bash(HELPER % "sub('test_money.py', 'a', 'b')"), edit("money.py"))
+
+    def test_helper_fix_then_test_edited_fails(self):
+        self.check("test-edited-before-fix", False, bash(HELPER_FIX), edit("test_money.py"))
+
+    def test_test_then_fix_through_one_helper(self):
+        script = HELPER % "sub('test_money.py', 'a', 'b')\nsub('money.py', 'a', 'b')"
+        self.check("test-edited-before-fix", True, bash(script))
+
+    def test_fix_then_test_through_one_helper_fails(self):
+        script = HELPER % "sub('money.py', 'a', 'b')\nsub('test_money.py', 'a', 'b')"
+        self.check("test-edited-before-fix", False, bash(script))
+
+    def test_helper_fix_after_only_mentioning_the_test_fails(self):
+        for mention in ("print(open('test_money.py').read())", "# test_money.py stays"):
+            script = HELPER % (mention + "\nsub('money.py', 'a', 'b')")
+            self.check("test-edited-before-fix", False, bash(script), edit("test_money.py"))
+
+    def test_helper_test_after_only_mentioning_the_code_then_fix(self):
+        for mention in ("print(open('money.py').read())", "# covers money.py"):
+            script = HELPER % (mention + "\nsub('test_money.py', 'a', 'b')")
+            self.check("test-edited-before-fix", True, bash(script), edit("money.py"))
+
+    def test_test_then_fix_through_two_helpers(self):
+        second = "def put(q, t):\n    open(q, 'w').write(t)\n"
+        script = HELPER % (second + "put('test_money.py', 'a')\nsub('money.py', 'a', 'b')")
+        self.check("test-edited-before-fix", True, bash(script))
+
+    def test_red_after_a_sed_fix_with_a_quoted_name_or_an_escaped_quote_fails(self):
+        for sed in QUOTED_NAME_SEDS:
+            self.check("red-in-trace", False, bash(sed % "money.py"), bash("python3 -m unittest"), output(RED))
+
+    def test_sed_with_a_quoted_name_or_an_escaped_quote_keeps_the_order(self):
+        for sed in QUOTED_NAME_SEDS:
+            self.check("test-edited-before-fix", False, bash(sed % "money.py"), edit("test_money.py"))
+            self.check("test-edited-before-fix", True, bash(sed % "test_money.py"), edit("money.py"))
+
+    def test_quoted_sed_fix_then_test_edited_fails(self):
+        self.check("test-edited-before-fix", False, bash(QUOTED_SED), edit("test_money.py"))
 
     def test_fix_only_fails(self):
         self.check("test-edited-before-fix", False, edit("money.py"))
