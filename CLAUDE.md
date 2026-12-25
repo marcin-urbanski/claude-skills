@@ -1,10 +1,11 @@
 # claude-skills
 
-This repo is the public home of my Claude skills (`handoff`, `spec-first`, `design-check`, `tdd`, `systematic-debugging`, `verification-before-completion`, `verify-setup`, `ux-principles`, `pr`, `retro`, `playbook`), the subagents `spec-first` delegates to (`implementer`, `reviewer`), the `handoff` hooks (`handoff-load.sh`, `handoff-nudge.sh`) and the `verify-gate.sh` hook. Files in this repo (skills, README, commits) are written in English.
+This repo is the public home of my Claude skills (`handoff`, `spec-first`, `design-check`, `tdd`, `systematic-debugging`, `verification-before-completion`, `verify-setup`, `ux-principles`, `pr`, `retro`, `playbook`), the subagents `spec-first` delegates to (`implementer`, `reviewer`), the `handoff` hooks (`handoff-load.sh`, `handoff-nudge.sh`) and the `verify-gate.sh` hook. It also holds two game development plugins, `plugins/game-dev` (any engine) and `plugins/game-dev-godot`. Files in this repo (skills, README, commits) are written in English.
 
 ## How the repo is wired to Claude
 
 - Claude Code sessions on my Mac load their skills, agents and hooks from this repo: the links in `~/.claude/skills`, `~/.claude/agents` and `~/.claude/hooks` point at `~/Developer/claude-skills`. A change merged here is live there once `main` is pulled (`pr-done` does that). A new skill, subagent or hook also needs its link, and a hook its entry in `~/.claude/settings.json`. `ux-principles` has no link; it comes from a plugin.
+- The game plugins are not linked: a game project turns them on in its own `.claude/settings.json`, so they stay out of other projects. A merged change reaches it after `claude plugin update`.
 - Anyone else gets this repo as the `marcin-skills` plugin or by linking single skills from a clone (see `README.md`).
 - `handoff` and `ux-principles` are also uploaded to claude.ai (see below).
 - `~/.claude/skills/synced/` has not updated since 21.09 and has no effect on the app. Ignore it.
@@ -67,4 +68,5 @@ If asked to publish all skills, list these exclusions with their reasons and ask
 ## Housekeeping
 
 - When adding, renaming or removing a skill or hook, update the tables in `README.md`.
+- The game plugins are copies of a third-party pack, pinned in `THIRD_PARTY_NOTICES.md`. When you change one, say so in that file and in the skill itself (Apache 2.0 asks for it).
 - Adapted skills keep their credit in `README.md` and `THIRD_PARTY_NOTICES.md`.

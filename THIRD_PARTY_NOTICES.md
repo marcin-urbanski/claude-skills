@@ -104,3 +104,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The plugins `plugins/game-dev` and `plugins/game-dev-godot` are copies of skills from [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) at commit `2edd54a`, Copyright 2026 Abhishek Barali and the awesome-gamedev-agent-skills contributors, used under the Apache License 2.0. Each plugin folder holds that project's `LICENSE` and `NOTICE`.
+
+Changed here: `plugins/game-dev/skills/save-systems/SKILL.md` (a damaged save is moved aside, so it cannot replace the good backup). Everything else is unmodified.

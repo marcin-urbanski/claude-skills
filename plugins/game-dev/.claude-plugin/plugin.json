@@ -1,0 +1,10 @@
+{
+  "name": "game-dev",
+  "description": "Game development guides that work with any engine: saves, sound, game feel, input, UI, cameras, levels, AI, physics, art, performance, nine genres and quick prototypes.",
+  "author": {
+    "name": "Marcin Urbanski"
+  },
+  "homepage": "https://github.com/marcin-urbanski/claude-skills",
+  "repository": "https://github.com/marcin-urbanski/claude-skills",
+  "license": "Apache-2.0"
+}
