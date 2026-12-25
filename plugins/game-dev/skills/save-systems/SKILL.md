@@ -174,7 +174,11 @@ func _initialize() -> void:
     ok = ok and saver.save_atomic(PATH, second) == OK  # saving over it must keep the good .bak
     ok = ok and saver.load_save(PATH + ".bak").get("player", {}).get("hp") == 7
     DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
-    ok = ok and saver.load_save(PATH).get("player", {}).get("hp") == 7   # fell back to .bak
+    ok = ok and saver.load_save(PATH).get("player", {}).get("hp") == 7   # missing: .bak loads
+    f = FileAccess.open(PATH, FileAccess.WRITE)
+    f.store_string("{\"version\": 3, \"pla")
+    f.close()
+    ok = ok and saver.load_save(PATH).get("player", {}).get("hp") == 7   # damaged: .bak loads
     for p in [PATH, PATH + ".bak", PATH + ".tmp", PATH + ".corrupt"]:
         DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
     print("SAVE_ROUNDTRIP ", "ok" if ok else "FAIL")

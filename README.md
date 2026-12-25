@@ -29,7 +29,7 @@ Two more plugins in this marketplace, separate from `marcin-skills` so they load
 | [game-dev](plugins/game-dev/skills) | 26 guides for any engine: 16 techniques (saves, sound, game feel, input, UI, cameras, levels, AI, physics, art, performance and more), 9 genres (puzzle, platformer, card game, roguelike and more) and `prototype-fast`. |
 | [game-dev-godot](plugins/game-dev-godot/skills) | 16 guides for Godot 4, from GDScript and scenes to tests and exports. They point at `game-dev` for technique, so turn on both. Exporting for iPhone is only touched on. |
 
-They are copies from [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) at commit `2edd54a`. The one change is in `save-systems`: its example let a damaged save replace the good backup. The guides also name skills of that pack that are not here (`unity-*`, `unreal-*`, `roblox-*`, web engines, store publishing). For Unity, use Unity's own [plugin](https://github.com/Unity-Technologies/unity-agent-plugin).
+They are copies from [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) at commit `2edd54a`. Only `save-systems` is changed: its example no longer lets a damaged save replace the good backup, and it loads a save with no version as version 1. The guides also name skills of that pack that are not here (`unity-*`, `unreal-*`, `roblox-*`, web engines, store publishing). For Unity, use Unity's own [plugin](https://github.com/Unity-Technologies/unity-agent-plugin).
 
 ## Subagents
 
