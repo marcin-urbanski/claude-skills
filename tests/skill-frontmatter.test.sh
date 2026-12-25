@@ -15,6 +15,7 @@ for f in "$root"/skills/*/SKILL.md "$root"/plugins/*/skills/*/SKILL.md; do
     n != 1 { next }
     /^description:/ { sub(/^description:[[:space:]]*/, ""); sub(/^>-?$/, ""); text = $0; on = 1; next }
     on && /^[[:space:]]/ { sub(/^[[:space:]]+/, ""); text = text (text == "" ? "" : " ") $0; next }
+    on && /^$/ { next }
     { on = 0 }
     END { print text }' "$f")
   name=$(awk '/^---$/ { n++; next } n == 1 && /^name:/ { sub(/^name:[[:space:]]*/, ""); gsub(/^["'"'"']|["'"'"']$/, ""); print; exit }' "$f")

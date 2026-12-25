@@ -74,20 +74,26 @@ func save_atomic(path: String, data: Dictionary) -> Error:
     if not f.store_string(JSON.stringify(data)):
         return ERR_FILE_CANT_WRITE
     f.close()                                    # flushes Godot's buffer to the OS
-    if FileAccess.file_exists(path):
-        DirAccess.rename_absolute(path, path + ".bak")   # keep the last good save
+    if FileAccess.file_exists(path):             # keep the last good save; a damaged one must
+        var good := not read_save(path).is_empty()       # never replace the good .bak
+        DirAccess.rename_absolute(path, path + (".bak" if good else ".corrupt"))
     return DirAccess.rename_absolute(tmp, path)
 
 func load_save(path: String) -> Dictionary:      # empty = nothing loadable
     for p in [path, path + ".bak"]:              # .bak covers a crash between renames
-        if FileAccess.file_exists(p):
-            var data = JSON.parse_string(FileAccess.get_file_as_string(p))
-            if data is Dictionary and data.has("version"):
-                data["version"] = int(data["version"])   # JSON numbers load as float
-                return data
-            if p == path:                        # damaged: move it aside, or the next save
-                DirAccess.rename_absolute(path, path + ".corrupt")   # renames it over the good .bak
+        var data := read_save(p)
+        if not data.is_empty():
+            return data
     return {}
+
+func read_save(path: String) -> Dictionary:      # empty = missing or damaged
+    if not FileAccess.file_exists(path):
+        return {}
+    var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+    if not data is Dictionary or data.is_empty():
+        return {}
+    data["version"] = int(data.get("version", 1))   # JSON numbers load as float; none = first schema
+    return data
 # WRONG: opening `path` directly and writing in place — a crash mid-write leaves a
 # truncated, unloadable save and destroys the player's progress.
 ```
@@ -165,9 +171,10 @@ func _initialize() -> void:
     var f := FileAccess.open(PATH, FileAccess.WRITE)   # simulate a truncated primary
     f.store_string("{\"version\": 3, \"pla")
     f.close()
-    ok = ok and saver.load_save(PATH)["player"]["hp"] == 7          # fell back to .bak
-    ok = ok and saver.save_atomic(PATH, second) == OK
-    ok = ok and saver.load_save(PATH + ".bak").get("player", {}).get("hp") == 7  # .bak still good
+    ok = ok and saver.save_atomic(PATH, second) == OK  # saving over it must keep the good .bak
+    ok = ok and saver.load_save(PATH + ".bak").get("player", {}).get("hp") == 7
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+    ok = ok and saver.load_save(PATH).get("player", {}).get("hp") == 7   # fell back to .bak
     for p in [PATH, PATH + ".bak", PATH + ".tmp", PATH + ".corrupt"]:
         DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
     print("SAVE_ROUNDTRIP ", "ok" if ok else "FAIL")
@@ -230,8 +237,9 @@ Point `res://save.gd` at the game's own save script. The truncated file makes Go
 
 ## Changes from the original
 
-Modified by Marcin Urbanski, 2026-12-25: `load_save` in pattern 2 moves a damaged save aside, so
-the next save cannot replace the good `.bak` with it, and the round-trip test covers that.
+Modified by Marcin Urbanski, 2026-12-25: in pattern 2, `save_atomic` sets a damaged save aside
+as `.corrupt` instead of letting it replace the good `.bak`, and a save with no version loads as
+version 1, as in pattern 3. The round-trip test covers the backup and ran on Godot 4.8 headless.
 
 ## Version notes
 
@@ -239,7 +247,7 @@ Last verified: 2026-11-11.
 
 - Godot 4.7: `FileAccess.store_string` returns `bool`; `JSON.from_native`/`to_native` exist;
   Windows `DirAccess.rename` deletes the target before moving
-  (`drivers/windows/dir_access_windows.cpp`). The round-trip test above ran on 4.7.2 headless.
+  (`drivers/windows/dir_access_windows.cpp`). The original round-trip test ran on 4.7.2 headless.
 - Steam Cloud: files sync after the game exits and before the next launch; byte and file quotas
   must be set before it works; Cross-Platform is the recommended OS setting for Auto-Cloud roots;
   Dynamic Cloud Sync can change files mid-session
