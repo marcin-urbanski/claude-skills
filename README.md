@@ -20,6 +20,17 @@ They encode my way of working, and some are strict on purpose: `tdd` writes a fa
 | [retro](skills/retro/SKILL.md) | `/retro` after a hard session or a PR review: reads a digest of the session transcript (`digest.py`) and the PR's review comments, then proposes, most severe first, the automated check, coding standard, reviewer rule, skill fix or `CLAUDE.md` pointer that stops the same mistake from happening again. It keeps `CODING_STANDARDS.md` within its template's limit by sharpening, merging or replacing rules. Only you can invoke it, and it changes nothing until you pick. |
 | [playbook](skills/playbook/SKILL.md) | Keeps a project's playbook in that project's repo, so a teammate who has never seen it can take over: recurring tasks (a report a client asks for, a periodic data fix) and known failures (symptom, cause, fix) as project skills in `.claude/skills/playbook-*`, plus a short project map in `CLAUDE.md`. Anyone who clones the repo gets the playbook without installing this skill. It saves a procedure after a task, seeds a first playbook from git and from the owner's past conversations (`history.py` prints only prompts and commands, never output, and redacts obvious secrets), and summarises a project for whoever takes it over. It never writes real data or `allowed-tools` into the repo and marks every step that changes data. |
 
+## Game development plugins
+
+Two more plugins in this marketplace, separate from `marcin-skills` so they load only in game projects. Turn them on per project (see [Install](#game-plugins-per-project)).
+
+| Plugin | What it's for |
+|---|---|
+| [game-dev](plugins/game-dev/skills) | 26 guides for any engine: 16 techniques (saves, sound, game feel, input, UI, cameras, levels, AI, physics, art, performance and more), 9 genres (puzzle, platformer, card game, roguelike and more) and `prototype-fast`. |
+| [game-dev-godot](plugins/game-dev-godot/skills) | 16 guides for Godot 4, from GDScript and scenes to tests and exports. They point at `game-dev` for technique, so turn on both. Exporting for iPhone is only touched on. |
+
+They are copies from [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) at commit `2edd54a`. Only `save-systems` is changed: its example no longer lets a damaged save replace the good backup, and it loads a save with no version as version 1. The guides also name skills of that pack that are not here (`unity-*`, `unreal-*`, `roblox-*`, web engines, store publishing). For Unity, use Unity's own [plugin](https://github.com/Unity-Technologies/unity-agent-plugin).
+
 ## Subagents
 
 `spec-first` delegates each task of an epic to these two. Defining them as files, instead of writing the instructions into every delegation prompt, means the implementer always starts with the `tdd` and `verification-before-completion` skills loaded (the `skills` frontmatter field), whether or not it would have invoked them itself.
@@ -110,6 +121,18 @@ claude plugin install marcin-skills@marcin-skills
 
 Restart Claude Code afterwards. Plugin skills are namespaced, for example `/marcin-skills:tdd`. To get new commits, run `claude plugin update marcin-skills@marcin-skills`, or turn on auto-update for the marketplace under `/plugin` → Marketplaces. The hooks use `jq`: without it the nudge never fires, the load hook cannot tell a compaction from a fresh start, and `verify-gate` is off.
 
+### Game plugins, per project
+
+From the game's folder; this writes to the project's `.claude/settings.json`:
+
+```bash
+claude plugin marketplace add marcin-urbanski/claude-skills --scope project
+claude plugin install game-dev@marcin-skills --scope project
+claude plugin install game-dev-godot@marcin-skills --scope project
+```
+
+The last line is for Godot projects only.
+
 ### Turning parts off
 
 Add deny rules to `~/.claude/settings.json` (or a project's `.claude/settings.json`) to keep the plugin but drop a piece of it:
@@ -150,10 +173,12 @@ For claude.ai, zip a skill folder (for example `handoff/` with its `SKILL.md`) a
 
 The adversarial plan review in `spec-first` is adapted from the `doubt-driven-development` skill in [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) by Addy Osmani (MIT). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+The guides in `game-dev` and `game-dev-godot` come from [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) by Abhishek Barali and contributors (Apache 2.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 `ux-principles` builds on uxpeak's [UI/UX Playbook](https://www.uxpeak.com) (free preview) and their video [The UX Psychology Behind Apps People Can't Stop Using](https://www.youtube.com/watch?v=2TlIg3VokY8), rewritten and extended in my own words. Its app-pattern and Apple-platform references are based on Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), paraphrased as rules.
 
 For animation and motion work I also use [emilkowalski/skills](https://github.com/emilkowalski/skills).
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE), except `plugins/game-dev` and `plugins/game-dev-godot`, which are [Apache 2.0](plugins/game-dev/LICENSE).

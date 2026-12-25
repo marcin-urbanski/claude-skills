@@ -7,6 +7,16 @@
       "name": "marcin-skills",
       "source": ".",
       "description": "Spec-first planning, TDD, systematic debugging, verification before completion, handoffs between sessions, PR descriptions, retros, project playbooks, design checks and a UI/UX rulebook, with implementer and reviewer subagents."
+    },
+    {
+      "name": "game-dev",
+      "source": "./plugins/game-dev",
+      "description": "Game development guides that work with any engine: saves, sound, game feel, input, UI, cameras, levels, AI, physics, art, performance, nine genres and quick prototypes."
+    },
+    {
+      "name": "game-dev-godot",
+      "source": "./plugins/game-dev-godot",
+      "description": "Godot 4 guides: GDScript, scenes, movement, physics, animation, UI, tile maps, audio, shaders, multiplayer, tests and exports. Use with game-dev."
     }
   ]
 }

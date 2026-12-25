@@ -1,0 +1,10 @@
+{
+  "name": "game-dev-godot",
+  "description": "Godot 4 guides: GDScript, scenes, movement, physics, animation, UI, tile maps, audio, shaders, multiplayer, tests and exports. Use with game-dev.",
+  "author": {
+    "name": "Marcin Urbanski"
+  },
+  "homepage": "https://github.com/marcin-urbanski/claude-skills",
+  "repository": "https://github.com/marcin-urbanski/claude-skills",
+  "license": "Apache-2.0"
+}
